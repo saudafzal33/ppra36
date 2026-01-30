@@ -1,0 +1,40 @@
+workflows:
+  android-release:
+    name: Android Release APK
+    max_build_duration: 60
+    environment:
+      flutter: stable
+    scripts:
+      - name: Ensure Android platform exists
+        script: |
+          set -e
+          if [ ! -d "android" ]; then
+            flutter create . --platforms=android --org com.strucarch.ppra
+          fi
+          # Set app label (launcher name)
+          if [ -f "android/app/src/main/res/values/strings.xml" ]; then
+            sed -i.bak 's#<string name="app_name">[^<]*</string>#<string name="app_name">PPRA Navigator</string>#' android/app/src/main/res/values/strings.xml || true
+          fi
+      - name: Get dependencies
+        script: |
+          set -e
+          flutter pub get
+      - name: Generate app icons
+        script: |
+          set -e
+          dart run flutter_launcher_icons || true
+      - name: Run analyzer (non-fatal warnings)
+        script: |
+          set +e
+          flutter analyze --no-fatal-warnings --no-fatal-infos || true
+          exit 0
+      - name: Build release APK
+        script: |
+          set -e
+          flutter build apk --release
+      - name: Copy artifact
+        script: |
+          set -e
+          cp build/app/outputs/flutter-apk/app-release.apk PPRA_Navigator_release.apk
+    artifacts:
+      - PPRA_Navigator_release.apk
